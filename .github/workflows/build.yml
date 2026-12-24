@@ -16,15 +16,9 @@ jobs:
     - uses: actions/setup-python@v7.1.0
       with:
         python-version: '3.14'
-    - name: Install uv and pipx
-      run: |
-        pip install uv && pip install pipx
-
-    - name: Install global dependencies
-      run: |
-        pipx install isort && pipx install black && pipx install bandit && \
-        pipx install pylint && pipx install uv
-
+    - uses: astral-sh/setup-uv@v10.4.2
+      with:
+        enable-cache: false
     - name: Install Dependencies
       run: uv sync
 
