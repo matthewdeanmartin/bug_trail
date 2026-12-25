@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Python 3.15 support.
 ### Changed
 - Requires Python 3.12 or newer; Python 3.9-3.11 are no longer supported.
+### Fixed
+- Recording system information no longer crashes on machines that don't report a CPU frequency.
 
 ## [3.1.0] - 2025-06-21
 

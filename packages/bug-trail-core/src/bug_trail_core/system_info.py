@@ -59,7 +59,8 @@ def get_system_info() -> dict[str, Any]:
 
     # CPU information
     cpu_freq = psutil.cpu_freq()
-    cpu_clock_speed = convert_mhz_to_ghz(cpu_freq.current)
+    # Some virtual machines and ARM boards do not report a frequency.
+    cpu_clock_speed = convert_mhz_to_ghz(cpu_freq.current if cpu_freq else 0)
     cpu_count = psutil.cpu_count(logical=False)
 
     # Disk information — use the system drive on Windows, root on Unix

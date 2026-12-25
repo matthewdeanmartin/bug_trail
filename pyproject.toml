@@ -28,6 +28,7 @@ dev = [
     "troml-dev-status>=0.6.0",
     "dont-be-lazy>=0.1.2; python_version >= '3.10'",
     "pydoc-fork>=3.0.0; python_version >= '3.10'",
+    "keepachangelog-manager-fork>=6.10.1",
 
     "metametameta>=0.1.14",
     "hatchling",
@@ -75,3 +76,18 @@ app_name = "myapp"
 app_author = "myname"
 source_folder = "fish_tank"
 ctags_file = "fish_tank.tags"
+
+[tool.changelogmanager.versioning]
+scheme = "semver"
+
+[tool.changelogmanager.validation]
+enforce_preamble = true
+format = "auto"
+
+[[tool.changelogmanager.components]]
+name = "bug-trail"
+changelog = "packages/bug-trail/CHANGELOG.md"
+
+[[tool.changelogmanager.components]]
+name = "bug-trail-core"
+changelog = "packages/bug-trail-core/CHANGELOG.md"

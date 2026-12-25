@@ -42,7 +42,7 @@ dev-status:
 	@uv run troml-dev-status validate .
 
 .PHONY: prerelease-check
-prerelease-check: version-check dev-status
+prerelease-check: version-check dev-status changelog-check
 	@echo "Pre-release checks passed."
 
 .PHONY: dont-be-lazy
@@ -56,3 +56,7 @@ pydoc-docs:
 
 # `docs` is also a directory in this repo; without .PHONY make can call the target up to date and skip it.
 .PHONY: docs
+
+.PHONY: changelog-check
+changelog-check:
+	@uv run --frozen --no-build changelogmanager validate --all
