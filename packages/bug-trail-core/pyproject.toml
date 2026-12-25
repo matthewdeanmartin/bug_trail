@@ -24,6 +24,11 @@ dependencies = [
     "platformdirs",
 ]
 
+[project.urls]
+Homepage = "https://matthewdeanmartin.github.io/bug_trail/"
+Repository = "https://github.com/matthewdeanmartin/bug_trail"
+Documentation = "https://matthewdeanmartin.github.io/bug_trail/docs/"
+
 [project.optional-dependencies]
 web = ["bug-trail>=3.2.0"]
 

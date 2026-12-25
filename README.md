@@ -1,5 +1,7 @@
 # Bug Trail
 
+[Product page](https://matthewdeanmartin.github.io/bug_trail/)
+
 <img src="./img/logo.png" width="100" height="100">
 
 This is a workstation logger to capture bugs encountered while you are writing code.

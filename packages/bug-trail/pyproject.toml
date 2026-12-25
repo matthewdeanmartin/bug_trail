@@ -31,6 +31,11 @@ dependencies = [
     "watchdog>=3.0.0",
 ]
 
+[project.urls]
+Homepage = "https://matthewdeanmartin.github.io/bug_trail/"
+Repository = "https://github.com/matthewdeanmartin/bug_trail"
+Documentation = "https://matthewdeanmartin.github.io/bug_trail/docs/"
+
 [project.scripts]
 bug_trail = "bug_trail.__main__:main"
 
