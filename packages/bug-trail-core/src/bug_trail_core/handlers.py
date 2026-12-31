@@ -4,7 +4,7 @@ This module contains custom logging handlers.
 
 from __future__ import annotations
 
-import json
+import copy
 import logging
 import re
 import sqlite3
@@ -12,6 +12,8 @@ import sys
 import threading
 import traceback
 import uuid
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from importlib.resources import as_file, files
 from typing import Any
 
@@ -23,7 +25,11 @@ from bug_trail_core.exceptions import (
     insert_exception_type,
     insert_traceback_info,
 )
-from bug_trail_core.sqlite3_utils import is_table_empty, serialize_to_sqlite_supported
+from bug_trail_core.sqlite3_utils import (
+    dump_variables,
+    is_table_empty,
+    serialize_to_sqlite_supported,
+)
 from bug_trail_core.system_info import create_system_info_table, record_system_info
 from bug_trail_core.venv_info import create_python_libraries_table, record_venv_info
 
@@ -44,6 +50,10 @@ class BaseErrorLogHandler:
         Initialize the handler
         Args:
             db_path (str): Path to the SQLite database
+            pico (bool): Unused, kept for compatibility
+            minimum_level (int): Records below this level are ignored
+            single_threaded (bool): If True, keep one connection open. If False, open and close one per
+                record. Both are safe to use from many threads.
         """
         self.single_threaded = single_threaded
         self.db_path = db_path
@@ -52,27 +62,57 @@ class BaseErrorLogHandler:
         self.create_table_sql: str = ""
         self.formatted_sql = ""
         self.field_names: list[str] = []
-        self._lock = threading.Lock()
+        # Reentrant: serializing a local variable can run code that logs.
+        self._lock = threading.RLock()
+        self._inserting_exception = False
         self.conn: sqlite3.Connection | None = None
 
         # Ensure tables exist
-        self.reopen()
-        assert self.conn is not None
-        self.create_table()
-        create_exception_type_table(self.conn)
-        create_exception_instance_table(self.conn)
-        create_traceback_info_table(self.conn)
-        create_system_info_table(self.conn)
-        if is_table_empty(self.conn, "system_info"):
-            record_system_info(self.conn)
+        with self._connection() as conn:
+            self._create_schema(conn)
+            if is_table_empty(conn, "system_info"):
+                record_system_info(conn)
+            if is_table_empty(conn, "python_libraries"):
+                record_venv_info(conn)
 
-        create_python_libraries_table(self.conn)
-        if is_table_empty(self.conn, "python_libraries"):
-            record_venv_info(self.conn)
+    @contextmanager
+    def _connection(self) -> Generator[sqlite3.Connection]:
+        """
+        Hold the lock and an open connection
+        """
+        with self._lock:
+            opened_here = self.conn is None
+            if opened_here:
+                self.reopen()
+            assert self.conn is not None
+            try:
+                yield self.conn
+            except BaseException:
+                self.conn.rollback()
+                raise
+            finally:
+                if opened_here and not self.single_threaded:
+                    self.conn.close()
+                    self.conn = None
 
-        if not self.single_threaded:
-            self.conn.close()
-            self.conn = None
+    def _create_schema(self, conn: sqlite3.Connection) -> None:
+        """Create any missing tables"""
+        self._create_logs_table(conn)
+        create_exception_type_table(conn)
+        create_exception_instance_table(conn)
+        create_traceback_info_table(conn)
+        create_system_info_table(conn)
+        create_python_libraries_table(conn)
+
+    def _with_schema(self, conn: sqlite3.Connection, write: Callable[[], Any]) -> None:
+        """Run a write, recreating the tables if they were dropped, e.g. by `bug_trail admin reset`"""
+        try:
+            write()
+        except sqlite3.OperationalError as error:
+            if "no such table" not in str(error):
+                raise
+            self._create_schema(conn)
+            write()
 
     def reopen(self) -> None:
         """Reopen the connection"""
@@ -81,9 +121,8 @@ class BaseErrorLogHandler:
                 self.conn.close()
             except sqlite3.ProgrammingError:
                 pass
-        self.conn = sqlite3.connect(
-            self.db_path, check_same_thread=self.single_threaded
-        )
+        # Any thread may log. self._lock, not sqlite3's thread check, keeps that safe.
+        self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self.conn.execute(
             "PRAGMA journal_mode = WAL;"
         )  # WAL is generally better for concurrency
@@ -93,6 +132,11 @@ class BaseErrorLogHandler:
         """
         Create the logs table if it doesn't exist
         """
+        with self._connection() as conn:
+            self._create_logs_table(conn)
+
+    def _create_logs_table(self, conn: sqlite3.Connection) -> None:
+        """Create or upgrade the logs table"""
         # Locate the resource file
         source = files("bug_trail_core").joinpath("create_table.sql")
 
@@ -157,15 +201,13 @@ class BaseErrorLogHandler:
                     ):
                         self.field_names.append(col_name)
 
-        self.safe_execute(self.create_table_sql, [])
-        self._migrate_schema()
+        conn.execute(self.create_table_sql)
+        self._migrate_schema(conn)
 
-    def _migrate_schema(self) -> None:
+    def _migrate_schema(self, conn: sqlite3.Connection) -> None:
         """Add any missing columns from field_names to an existing logs table."""
-        if self.conn is None:
-            return
         try:
-            cursor = self.conn.cursor()
+            cursor = conn.cursor()
             cursor.execute("PRAGMA table_info(logs)")
             existing = {row[1] for row in cursor.fetchall()}
             for field in self.field_names:
@@ -175,7 +217,7 @@ class BaseErrorLogHandler:
                     cursor.execute(f"ALTER TABLE logs ADD COLUMN {field} TEXT")  # nosec
                 except sqlite3.OperationalError:
                     pass
-            self.conn.commit()
+            conn.commit()
         except sqlite3.Error:
             pass
 
@@ -189,6 +231,9 @@ class BaseErrorLogHandler:
         if record.levelno < self.minimum_level:
             return
 
+        # Other handlers share this record, so annotate a copy.
+        record = copy.copy(record)
+
         # clientside primary key
         record_id = str(uuid.uuid4())
         if not record.exc_info:
@@ -197,35 +242,12 @@ class BaseErrorLogHandler:
                 record.exc_info = None
 
         # Check if there is exception information
+        exception: BaseException | None = None
         if record.exc_info:
-            exception_type, exception, traceback_object = record.exc_info
+            exception = record.exc_info[1]
             # Format the traceback
             traceback_str = "".join(traceback.format_exception(*record.exc_info))
             record.traceback = traceback_str
-
-            if exception:
-                with self._lock:
-                    if not self.single_threaded:
-                        self.reopen()
-                    assert self.conn is not None
-                    try:
-                        # not unique per log entry
-                        insert_exception_type(self.conn, exception)
-                        # unique per log entry
-                        insert_exception_instance(self.conn, record_id, exception)
-                        exception_instance_id = record_id
-                        # Insert traceback info
-                        if exception and exception.__traceback__:
-                            insert_traceback_info(
-                                self.conn,
-                                exception_instance_id,
-                                exception.__traceback__,
-                            )
-                        self.conn.commit()
-                    finally:
-                        if not self.single_threaded:
-                            self.conn.close()
-                            self.conn = None
         else:
             record.traceback = None
 
@@ -249,7 +271,7 @@ class BaseErrorLogHandler:
                 if not callable(val):
                     user_data[attr] = val
 
-        record.user_data = json.dumps(user_data, default=str) if user_data else None
+        record.user_data = dump_variables(user_data) if user_data else None
 
         if not self.formatted_sql:
             # record_id is already in field_names (it is the PK column in the
@@ -275,40 +297,46 @@ class BaseErrorLogHandler:
             ]
         args = [serialize_to_sqlite_supported(arg) for arg in args]
 
-        self.safe_execute(self.formatted_sql, args)
+        with self._connection() as conn:
+            # When a local variable's __str__ logs, skip the frames or we would serialize it again, forever.
+            if exception is not None and not self._inserting_exception:
+                self._inserting_exception = True
+                try:
+                    self._insert_exception(conn, record_id, exception)
+                finally:
+                    self._inserting_exception = False
+            self._with_schema(conn, lambda: conn.execute(self.formatted_sql, args))
+            conn.commit()
 
-    def safe_execute(self, sql: str, args: list[Any], recurse_count: int = 0) -> None:
-        with self._lock:
-            if not self.single_threaded or self.conn is None:
-                self.reopen()
-            assert self.conn is not None
-            try:
-                self.conn.execute(sql, args)
-                self.conn.commit()
-            except sqlite3.OperationalError as oe:
-                if "no such table" in oe.args[0] and recurse_count == 0:
-                    self.create_table()
-                    self.safe_execute(sql, args, recurse_count + 1)
-                else:
-                    raise
-            finally:
-                if not self.single_threaded:
-                    self.conn.close()
-                    self.conn = None
+    def _insert_exception(
+        self, conn: sqlite3.Connection, record_id: str, exception: BaseException
+    ) -> None:
+        """Record the exception's type, instance and stack frames"""
+        # not unique per log entry
+        self._with_schema(conn, lambda: insert_exception_type(conn, exception))
+        # unique per log entry
+        self._with_schema(
+            conn, lambda: insert_exception_instance(conn, record_id, exception)
+        )
+        self._with_schema(
+            conn,
+            lambda: insert_traceback_info(conn, record_id, exception.__traceback__),
+        )
+
+    def safe_execute(self, sql: str, args: list[Any]) -> None:
+        """Run and commit one statement, creating missing tables if needed"""
+        with self._connection() as conn:
+            self._with_schema(conn, lambda: conn.execute(sql, args))
+            conn.commit()
 
     def close(self) -> None:
         """
-        Close the connection to the database
+        Close the connection to the database. Safe to call twice, and from any thread.
         """
-        # If we are not single threaded, even talking to the conn object
-        # will throw an error.
-        if self.conn and self.single_threaded:
-            try:
+        with self._lock:
+            if self.conn is not None:
                 self.conn.close()
-            except sqlite3.ProgrammingError as programming_error:
-                if "Cannot operate on a closed database" in str(programming_error):
-                    pass
-                raise
+                self.conn = None
 
 
 class BugTrailHandler(logging.Handler):
@@ -326,7 +354,9 @@ class BugTrailHandler(logging.Handler):
         Initialize the handler
         Args:
             db_path (str): Path to the SQLite database
-            single_threaded (bool): If True, the handler will close the connection after each emit.
+            minimum_level (int): Records below this level are ignored
+            single_threaded (bool): If True, keep one connection open. If False, open and close one per
+                record. Both are safe to use from many threads.
         """
         self.base_handler = BaseErrorLogHandler(
             db_path, minimum_level=minimum_level, single_threaded=single_threaded
@@ -340,7 +370,11 @@ class BugTrailHandler(logging.Handler):
         Args:
             record (logging.LogRecord): The log record to be inserted
         """
-        self.base_handler.emit(record)
+        try:
+            self.base_handler.emit(record)
+        except Exception:
+            # The logging convention: report to stderr, never break the application.
+            self.handleError(record)
 
     def close(self) -> None:
         """

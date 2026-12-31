@@ -24,6 +24,9 @@ dependencies = [
     "platformdirs",
 ]
 
+[project.scripts]
+bug_trail_core = "bug_trail_core.__main__:main"
+
 [project.urls]
 Homepage = "https://matthewdeanmartin.github.io/bug_trail/"
 Repository = "https://github.com/matthewdeanmartin/bug_trail"
@@ -41,6 +44,7 @@ packages = ["src/bug_trail_core"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "src/bug_trail_core/*.sql",
-    "src/bug_trail_core/py.typed",
+    "/src",
+    "/tests",
+    "/CHANGELOG.md",
 ]

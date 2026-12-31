@@ -5,18 +5,9 @@ Configuration module for Bug Trail.
 from __future__ import annotations
 
 import os
+import tomllib
 from dataclasses import dataclass
 
-try:
-    import tomllib
-
-    USE_TOMLLIB = True
-except ImportError:
-    USE_TOMLLIB = False
-try:
-    import toml
-except ImportError:
-    pass
 import platformdirs
 
 
@@ -42,16 +33,12 @@ def read_config(config_path: str) -> BugTrailConfig:
     Returns:
         BugTrailConfig: Configuration object for Bug Trail.
     """
-    # Read the TOML file
-
+    # A missing or unreadable file means "use the defaults".
     try:
-        if USE_TOMLLIB:
-            with open(config_path, "rb") as handle:
-                bug_trail_config = tomllib.load(handle)
-        else:
-            bug_trail_config = toml.load(config_path)
-    # toml and tomllib raise different errors
-    except Exception:
+        with open(config_path, "rb") as handle:
+            bug_trail_config = tomllib.load(handle)
+    # ValueError covers both invalid TOML and invalid UTF-8
+    except (OSError, ValueError):
         bug_trail_config = {}
 
     section = bug_trail_config.get("tool", {}).get("bug_trail", {})

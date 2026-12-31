@@ -7,9 +7,12 @@ from __future__ import annotations
 import logging
 
 
-def create_table_schemas() -> str:
+def create_table_schemas(pico: bool = False) -> str:
     """
     Schema
+
+    Args:
+        pico (bool): Unused, kept for compatibility
     """
     # Create a dummy LogRecord to introspect its attributes
     dummy_record = None

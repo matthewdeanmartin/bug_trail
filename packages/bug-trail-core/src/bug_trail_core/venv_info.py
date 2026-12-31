@@ -61,6 +61,9 @@ def get_installed_packages() -> Generator[tuple[str, str, Mapping[str, Any]], No
 
 def record_venv_info(conn: sqlite3.Connection) -> None:
     for name, version, the_metadata in get_installed_packages():
+        if not name or not version:
+            # Leftovers of an interrupted install have no usable metadata.
+            continue
         urls: dict[str, str] = {}  # Initialize urls as a Dict
 
         # Iterate over metadata items to find URLs.

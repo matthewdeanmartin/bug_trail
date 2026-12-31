@@ -5,8 +5,10 @@ Another module to avoid Circular Import
 from __future__ import annotations
 
 import datetime
+import json
 import logging
 import sqlite3
+from collections.abc import Mapping
 from typing import Any, Union
 
 logger = logging.getLogger(__name__)
@@ -44,7 +46,37 @@ def serialize_to_sqlite_supported(value: Any | None) -> SqliteTypes:
         return value
     if isinstance(value, (datetime.date, datetime.datetime)):
         return value
-    return str(value)
+    return safe_str(value)
+
+
+def safe_str(value: Any) -> str:
+    """
+    Like str(value), but survives objects whose __str__ or __repr__ raises.
+    """
+    try:
+        return str(value)
+    except Exception:
+        return f"<unprintable {type(value).__name__} object>"
+
+
+def dump_variables(variables: Mapping[str, Any]) -> str:
+    """
+    Serialize a namespace, such as a frame's locals, to a JSON object without ever raising.
+
+    Values JSON can't represent (circular references, tuple keys, broken __str__) become strings,
+    so one awkward variable doesn't lose the rest.
+    >>> dump_variables({"a": 1, "b": {(1, 2): 3}})
+    '{"a": 1, "b": "{(1, 2): 3}"}'
+    """
+    parts = []
+    # Copy: another thread may be adding globals while we iterate.
+    for name, value in dict(variables).items():
+        try:
+            text = json.dumps(value, default=safe_str)
+        except Exception:
+            text = json.dumps(safe_str(value))
+        parts.append(f"{json.dumps(safe_str(name))}: {text}")
+    return "{" + ", ".join(parts) + "}"
 
 
 def is_table_empty(conn: sqlite3.Connection, table_name: str) -> bool:

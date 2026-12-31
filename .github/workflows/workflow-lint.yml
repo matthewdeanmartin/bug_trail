@@ -33,4 +33,4 @@ jobs:
         with:
           enable-cache: false
       - name: Audit workflows
-        run: uvx zizmor==1.33.1 --offline .github/workflows
+        run: uvx zizmor==1.34.0 --offline .github/workflows

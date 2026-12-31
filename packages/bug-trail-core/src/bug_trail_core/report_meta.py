@@ -53,7 +53,7 @@ def get_meta(init_file):
     metadata = {}
 
     if init_file and os.path.isfile(init_file):
-        with open(init_file) as file:
+        with open(init_file, encoding="utf-8") as file:
             content = file.read()
 
         # Define a regex pattern to match metadata variables

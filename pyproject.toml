@@ -59,7 +59,7 @@ select = ["E", "F", "D", "UP", "B"]
 ignore = ["RUF100", 
     "E722",
     "D200", "D212", "D415", "D411", "D205", "D102", "D103", "D100", "D107", "D101", "D104", "D105",
-    "UP007", "UP038",
+    "UP007",
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -87,7 +87,19 @@ format = "auto"
 [[tool.changelogmanager.components]]
 name = "bug-trail"
 changelog = "packages/bug-trail/CHANGELOG.md"
+match = ["packages/bug-trail/**"]
+version_files = [
+    "packages/bug-trail/pyproject.toml",
+    "packages/bug-trail/src/bug_trail/__about__.py",
+]
+tag_template = "bug-trail-v{version}"
 
 [[tool.changelogmanager.components]]
 name = "bug-trail-core"
 changelog = "packages/bug-trail-core/CHANGELOG.md"
+match = ["packages/bug-trail-core/**"]
+version_files = [
+    "packages/bug-trail-core/pyproject.toml",
+    "packages/bug-trail-core/src/bug_trail_core/__about__.py",
+]
+tag_template = "bug-trail-core-v{version}"

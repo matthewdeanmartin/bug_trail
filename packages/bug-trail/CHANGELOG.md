@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Python 3.15 support.
 
+### Fixed
+- The source distribution, and the wheel built from it, include the Python code.
+
 ## [3.0.0] - 2025-06-21
 ### Changed
 - Remove picologging and ctags dependencies

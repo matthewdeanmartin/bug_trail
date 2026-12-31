@@ -73,6 +73,6 @@ These "extra" fields will be captured and displayed in the "Additional Data" sec
 
 ## Thread Safety
 
-Bug Trail is thread-safe and can be used in multithreaded applications (e.g., within a ThreadPoolExecutor). It uses internal locking to ensure the SQLite database remains consistent.
+Bug Trail is thread-safe and can be used in multithreaded applications (e.g., within a ThreadPoolExecutor). It uses internal locking to ensure the SQLite database remains consistent. This needs `bug-trail-core` 3.2.0 or newer.
 
 For multithreaded applications, it is recommended to keep `single_threaded=True` (the default) to maintain high performance in highly concurrent environments.

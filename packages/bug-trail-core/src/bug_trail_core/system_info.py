@@ -123,10 +123,10 @@ def create_system_info_table(conn):
 
 def insert_system_info(conn, info):
     """Inserts system information into the system_info table."""
-    sql_insert_info = """INSERT INTO system_info 
-                         (total_memory, available_memory, cpu_frequency, cpu_cores, 
-                          total_disk_space, available_disk_space, os_platform, os_release, 
-                          os_architecture, os_version, windows_info) 
+    sql_insert_info = """INSERT INTO system_info
+                         (total_memory, available_memory, cpu_frequency, cpu_cores,
+                          total_disk_space, available_disk_space, os_platform, os_release,
+                          os_architecture, os_version, windows_info)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"""
 
     cursor = conn.cursor()

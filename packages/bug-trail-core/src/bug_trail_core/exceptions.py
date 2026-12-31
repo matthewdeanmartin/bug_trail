@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 import sqlite3
 
+from bug_trail_core.sqlite3_utils import dump_variables, safe_str
+
 
 def get_exception_hierarchy(ex: BaseException) -> list[tuple[str, str | None]]:
     """
@@ -71,7 +73,7 @@ def insert_exception_type(conn: sqlite3.Connection, ex: BaseException) -> int:
     # Insert new exception type along with its hierarchy
     if data is not None:
         return data[0]
-    sql_insert_exception_type = """INSERT INTO exception_type (name, module, docstring, hierarchy) 
+    sql_insert_exception_type = """INSERT INTO exception_type (name, module, docstring, hierarchy)
                                    VALUES (?, ?, ?, ?)"""
     cursor.execute(
         sql_insert_exception_type, (ex_name, ex_module, ex_docstring, ex_hierarchy)
@@ -121,8 +123,8 @@ def insert_exception_instance(
             f"exception_type row not found for {ex.__class__.__module__}.{ex.__class__.__name__} — call insert_exception_type before insert_exception_instance"
         )
     type_id = type_data[0]
-    ex_args = str(ex.args)
-    ex_str_repr = str(ex)
+    ex_args = safe_str(ex.args)
+    ex_str_repr = safe_str(ex)
 
     # Insert new exception instance
     sql_insert_exception_instance = """INSERT INTO exception_instance
@@ -158,11 +160,11 @@ def insert_traceback_info(
 
     while tb:
         frame = tb.tb_frame
-        f_locals = json.dumps(frame.f_locals, default=str)
-        f_globals = json.dumps(frame.f_globals, default=str)
+        f_locals = dump_variables(frame.f_locals)
+        f_globals = dump_variables(frame.f_globals)
 
-        sql_insert_traceback_info = """INSERT INTO traceback_info 
-                                       (exception_instance_id, frame_number, f_locals, f_globals) 
+        sql_insert_traceback_info = """INSERT INTO traceback_info
+                                       (exception_instance_id, frame_number, f_locals, f_globals)
                                        VALUES (?, ?, ?, ?)"""
         cursor.execute(
             sql_insert_traceback_info,

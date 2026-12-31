@@ -50,9 +50,9 @@ packages = ["src/bug_trail"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-    "src/bug_trail/templates/*.jinja",
-    "src/bug_trail/py.typed",
-    "src/bug_trail/static/",
+    "/src",
+    "/tests",
+    "/CHANGELOG.md",
 ]
 
 [tool.uv.sources]

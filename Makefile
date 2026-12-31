@@ -16,6 +16,24 @@ lint:
 # CI entry point (.github/workflows/build.yml)
 check: lint test
 
+# The oldest and newest Python that bug-trail-core supports
+.PHONY: test-core-pythons
+test-core-pythons:
+	uv run --isolated --python 3.12 --package bug-trail-core --with pytest pytest packages/bug-trail-core/tests
+	uv run --isolated --python 3.15 --package bug-trail-core --with pytest pytest packages/bug-trail-core/tests
+
+# Build each package into dist/<package>/, then use the wheels outside the workspace:
+# tests run against the source tree, so they can't notice files missing from a wheel.
+.PHONY: dist
+dist:
+	rm -rf dist
+	uv build --package bug-trail-core --out-dir dist/bug-trail-core
+	uv build --package bug-trail --out-dir dist/bug-trail
+	uvx twine==7.0.0 check --strict dist/*/*.whl dist/*/*.tar.gz
+	uv run --isolated --no-project --with dist/bug-trail-core/*.whl bug_trail_core --version
+	uv run --isolated --no-project --with dist/bug-trail-core/*.whl python scripts/smoke_test_core.py
+	uv run --isolated --no-project --with dist/bug-trail-core/*.whl --with dist/bug-trail/*.whl bug_trail --version
+
 clean:
 	rm -rf .venv .pytest_cache .mypy_cache .ruff_cache docs_api site
 	$(MAKE) -C packages/bug-trail-core clean
