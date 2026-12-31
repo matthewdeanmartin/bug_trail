@@ -18,9 +18,11 @@ from importlib.resources import as_file, files
 from typing import Any
 
 from bug_trail_core.exceptions import (
+    MAX_RELATED_EXCEPTIONS,
     create_exception_instance_table,
     create_exception_type_table,
     create_traceback_info_table,
+    get_related_exceptions,
     insert_exception_instance,
     insert_exception_type,
     insert_traceback_info,
@@ -311,16 +313,42 @@ class BaseErrorLogHandler:
     def _insert_exception(
         self, conn: sqlite3.Connection, record_id: str, exception: BaseException
     ) -> None:
-        """Record the exception's type, instance and stack frames"""
+        """Record the exception, and those it came from, with their types and stack frames"""
+        pending: list[tuple[str, BaseException, str | None, str | None]] = [
+            (record_id, exception, None, None)
+        ]
+        # Chains can be circular.
+        seen = {id(exception)}
+        for instance_id, current, parent_id, relation in pending:
+            self._insert_one_exception(conn, instance_id, current, parent_id, relation)
+            for related_as, related in get_related_exceptions(current):
+                if id(related) not in seen and len(pending) <= MAX_RELATED_EXCEPTIONS:
+                    seen.add(id(related))
+                    # The loop goes on to what is added here.
+                    pending.append(
+                        (str(uuid.uuid4()), related, instance_id, related_as)
+                    )
+
+    def _insert_one_exception(
+        self,
+        conn: sqlite3.Connection,
+        instance_id: str,
+        exception: BaseException,
+        parent_id: str | None,
+        relation: str | None,
+    ) -> None:
         # not unique per log entry
         self._with_schema(conn, lambda: insert_exception_type(conn, exception))
         # unique per log entry
         self._with_schema(
-            conn, lambda: insert_exception_instance(conn, record_id, exception)
+            conn,
+            lambda: insert_exception_instance(
+                conn, instance_id, exception, parent_id=parent_id, relation=relation
+            ),
         )
         self._with_schema(
             conn,
-            lambda: insert_traceback_info(conn, record_id, exception.__traceback__),
+            lambda: insert_traceback_info(conn, instance_id, exception.__traceback__),
         )
 
     def safe_execute(self, sql: str, args: list[Any]) -> None:

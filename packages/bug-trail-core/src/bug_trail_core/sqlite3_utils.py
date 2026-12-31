@@ -79,6 +79,33 @@ def dump_variables(variables: Mapping[str, Any]) -> str:
     return "{" + ", ".join(parts) + "}"
 
 
+def add_missing_columns(
+    conn: sqlite3.Connection, table_name: str, columns: Mapping[str, str]
+) -> None:
+    """
+    Upgrade a table made by an earlier version.
+
+    Args:
+        conn (sqlite3.Connection): The database connection
+        table_name (str): One of ALL_TABLES
+        columns (Mapping[str, str]): The name and type of each column that must exist
+    """
+    if table_name not in ALL_TABLES:
+        raise TypeError("Bad table name.")
+    rows = conn.execute(f"PRAGMA table_info({table_name})")  # nosec: checked above
+    existing = {row[1] for row in rows}
+    for name, column_type in columns.items():
+        if name not in existing:
+            try:
+                conn.execute(
+                    f"ALTER TABLE {table_name} ADD COLUMN {name} {column_type}"
+                )  # nosec: names come from this package
+            except sqlite3.OperationalError as error:
+                # Another process may have just added it.
+                if "duplicate column" not in str(error):
+                    raise
+
+
 def is_table_empty(conn: sqlite3.Connection, table_name: str) -> bool:
     """
     Check if the specified table is empty.

@@ -4,6 +4,8 @@
 
 It captures exceptions and log messages in a SQLite database during development and shows them in a local web page, making it ideal for "in the dark" applications like background workers, LLM-driven agents, and multithreaded scripts.
 
+![An error in Bug Trail: the exception, the line of code that raised it, and the local variables of each call](https://raw.githubusercontent.com/matthewdeanmartin/bug_trail/main/img/screenshot.png)
+
 ## Key Features
 
 - **Your code, at the moment it failed**: Each call in the stack with the code around it and its local variables.

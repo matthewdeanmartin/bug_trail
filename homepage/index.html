@@ -140,15 +140,13 @@
         </p>
       </section>
       <article>
-        <small>Illustrative log entry</small>
-        <details open>
-          <summary>ERROR &nbsp; KeyError: 'email' &nbsp; · &nbsp; worker.py, line 18</summary>
-          <pre><code>Traceback (most recent call last):
-  File "worker.py", line 18, in send_receipt
-    address = row["email"]
-KeyError: 'email'</code></pre>
-          <p>Local variable <code>row</code> contains only <code>{"order": 42}</code>.</p>
-        </details>
+        <small>Sample log entry</small>
+        <img
+          src="screenshot.png"
+          width="1650"
+          height="2028"
+          alt="An error in Bug Trail: KeyError 'email', with the line of code that raised it and the local variables of each call"
+        />
       </article>
       <section class="split">
         <div>

@@ -48,7 +48,8 @@ nav = [
    { "Home" = "index.md" },
    { "Installation" = "installation.md" },
    { "Programmer Usage" = "usage.md" },
-   { "Dashboard Features" = "features.md" },
+   { "Viewer Features" = "features.md" },
+   { "Behind a Proxy" = "proxy.md" },
 ]
 
 # With the "extra_css" option you can add your own CSS styling to customize

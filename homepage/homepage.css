@@ -182,15 +182,6 @@ footer {
   margin-top: 2rem;
   border-top: 1px solid;
 }
-summary {
-  font-weight: bold;
-  color: var(--a);
-  cursor: pointer;
-  padding: 1em 0;
-}
-details {
-  border-top: 1px solid;
-}
 section:first-child p {
   max-width: 66ch;
 }
@@ -200,17 +191,11 @@ article {
   background: var(--paper);
   padding: 1.5rem;
 }
-article details {
+article img {
+  display: block;
+  width: 100%;
+  height: auto;
   margin-top: 1rem;
-}
-article summary {
-  background: var(--b);
-  color: var(--ink);
-  padding: 1rem;
-  font-family: Consolas, monospace;
-}
-article pre {
-  background: var(--bg);
 }
 .split {
   align-items: start;

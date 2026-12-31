@@ -7,7 +7,14 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from bug_trail_core.sqlite3_utils import dump_variables, safe_str
+from bug_trail_core.sqlite3_utils import (
+    add_missing_columns,
+    dump_variables,
+    safe_str,
+)
+
+# A chain is normally a few exceptions long, but an ExceptionGroup can hold any number.
+MAX_RELATED_EXCEPTIONS = 50
 
 
 def get_exception_hierarchy(ex: BaseException) -> list[tuple[str, str | None]]:
@@ -33,6 +40,25 @@ def get_exception_hierarchy(ex: BaseException) -> list[tuple[str, str | None]]:
             break
 
     return hierarchy
+
+
+def get_related_exceptions(ex: BaseException) -> list[tuple[str, BaseException]]:
+    """
+    Get the exceptions that Python would print along with this one.
+
+    Returns:
+        list of tuples: How each is related, and the exception. The relation is "cause" for
+            `raise ... from`, "context" for one that was being handled at the time, or "member" for
+            the contents of an ExceptionGroup.
+    """
+    related: list[tuple[str, BaseException]] = []
+    if ex.__cause__ is not None:
+        related.append(("cause", ex.__cause__))
+    elif ex.__context__ is not None and not ex.__suppress_context__:
+        related.append(("context", ex.__context__))
+    if isinstance(ex, BaseExceptionGroup):
+        related.extend(("member", member) for member in ex.exceptions)
+    return related
 
 
 def create_connection(db_file: str) -> sqlite3.Connection:
@@ -89,23 +115,38 @@ def insert_exception_type(conn: sqlite3.Connection, ex: BaseException) -> int:
 
 
 def create_exception_instance_table(conn: sqlite3.Connection) -> None:
-    """Create the exception_instance table if it doesn't exist"""
+    """
+    Create or upgrade the exception_instance table.
+
+    The logged exception has the record_id of its log entry and no parent. Its related exceptions have
+    ids of their own, and lead back to it through parent_id.
+    """
     sql_create_exception_instance_table = """CREATE TABLE IF NOT EXISTS exception_instance (
                                                 record_id TEXT PRIMARY KEY,
                                                 type_id INTEGER,
                                                 args TEXT,
                                                 str_repr TEXT,
                                                 comments TEXT,
+                                                parent_id TEXT,
+                                                relation TEXT,
                                                 FOREIGN KEY (type_id) REFERENCES exception_type (id)
                                             );"""
     cursor = conn.cursor()
     cursor.execute(sql_create_exception_instance_table)
+    add_missing_columns(
+        conn, "exception_instance", {"parent_id": "TEXT", "relation": "TEXT"}
+    )
 
 
 def insert_exception_instance(
-    conn: sqlite3.Connection, record_id: str, ex: BaseException, comments: str = ""
+    conn: sqlite3.Connection,
+    record_id: str,
+    ex: BaseException,
+    comments: str = "",
+    parent_id: str | None = None,
+    relation: str | None = None,
 ) -> None:
-    """Insert a new row into the exception_instance table"""
+    """Insert a new row into the exception_instance table. See get_related_exceptions for relation."""
     ex_class = ex.__class__
     ex_name = ex_class.__name__
     ex_module = ex_class.__module__
@@ -128,27 +169,35 @@ def insert_exception_instance(
 
     # Insert new exception instance
     sql_insert_exception_instance = """INSERT INTO exception_instance
-                                       (record_id, type_id, args, str_repr, comments)
-                                       VALUES (?, ?, ?, ?, ?)"""
+                                       (record_id, type_id, args, str_repr, comments, parent_id, relation)
+                                       VALUES (?, ?, ?, ?, ?, ?, ?)"""
     cursor.execute(
         sql_insert_exception_instance,
-        (record_id, type_id, ex_args, ex_str_repr, comments),
+        (record_id, type_id, ex_args, ex_str_repr, comments, parent_id, relation),
     )
     conn.commit()
 
 
 def create_traceback_info_table(conn: sqlite3.Connection) -> None:
-    """Create the traceback_info table if it doesn't exist"""
+    """Create or upgrade the traceback_info table"""
     sql_create_traceback_info_table = """CREATE TABLE IF NOT EXISTS traceback_info (
                                             id INTEGER PRIMARY KEY AUTOINCREMENT,
                                             exception_instance_id TEXT,
                                             frame_number INTEGER,
                                             f_locals TEXT,
                                             f_globals TEXT,
+                                            filename TEXT,
+                                            lineno INTEGER,
+                                            function TEXT,
                                             FOREIGN KEY (exception_instance_id) REFERENCES exception_instance (record_id)
                                         );"""
     cursor = conn.cursor()
     cursor.execute(sql_create_traceback_info_table)
+    add_missing_columns(
+        conn,
+        "traceback_info",
+        {"filename": "TEXT", "lineno": "INTEGER", "function": "TEXT"},
+    )
 
 
 def insert_traceback_info(
@@ -164,11 +213,19 @@ def insert_traceback_info(
         f_globals = dump_variables(frame.f_globals)
 
         sql_insert_traceback_info = """INSERT INTO traceback_info
-                                       (exception_instance_id, frame_number, f_locals, f_globals)
-                                       VALUES (?, ?, ?, ?)"""
+                                       (exception_instance_id, frame_number, f_locals, f_globals, filename, lineno, function)
+                                       VALUES (?, ?, ?, ?, ?, ?, ?)"""
         cursor.execute(
             sql_insert_traceback_info,
-            (exception_instance_id, frame_number, f_locals, f_globals),
+            (
+                exception_instance_id,
+                frame_number,
+                f_locals,
+                f_globals,
+                frame.f_code.co_filename,
+                tb.tb_lineno,
+                frame.f_code.co_name,
+            ),
         )
 
         tb = tb.tb_next

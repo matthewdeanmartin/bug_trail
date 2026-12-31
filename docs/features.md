@@ -46,4 +46,4 @@ Logs hold the values of your variables, which can include passwords. The viewer 
 | Option | Effect |
 |---|---|
 | `--host 0.0.0.0` | Listen on your network. Anyone there can read and delete your logs. |
-| `--allowed-host NAME` | Accept requests for this host name, for use behind a proxy. Can be repeated. |
+| `--allowed-host NAME` | Accept requests for this host name. Can be repeated. See [Behind a Proxy](proxy.md). |

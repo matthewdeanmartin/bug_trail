@@ -9,6 +9,8 @@ This is a workstation logger to capture bugs encountered while you are writing c
 Your app logs its errors to a SQLite database. Bug Trail shows them in a local web page: the traceback, your code around
 each call, and the local variables at the time.
 
+<img src="https://raw.githubusercontent.com/matthewdeanmartin/bug_trail/main/img/screenshot.png" width="800" alt="An error in Bug Trail: the exception, the line of code that raised it, and the local variables of each call">
+
 There are two packages. `bug-trail-core` is the logging handler, with as few dependencies as I could manage. `bug-trail`
 is the viewer.
 
@@ -73,7 +75,8 @@ The viewer has no login, so by default it only listens on your own computer. It 
 through your browser, and only shows Python files inside `source_folder`. If you use `--host` to listen on a network,
 anyone there can read and delete your logs.
 
-Behind a proxy, name the host that it uses: `bug_trail start --allowed-host bugs.example`.
+To reach it through Traefik or Caddy, add a login there and use `--allowed-host`. See
+[Behind a proxy](https://matthewdeanmartin.github.io/bug_trail/docs/proxy/).
 
 ## Upgrading from 3.x
 

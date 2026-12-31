@@ -27,6 +27,11 @@ test-core-pythons:
 vendor:
 	uv run python scripts/vendor_uswds.py
 
+# Retake the screenshot in the READMEs and on the website. Needs Edge or Chrome.
+.PHONY: screenshot
+screenshot:
+	uv run --with playwright python scripts/screenshot.py
+
 # Build each package into dist/<package>/, then use the wheels outside the workspace:
 # tests run against the source tree, so they can't notice files missing from a wheel.
 .PHONY: dist

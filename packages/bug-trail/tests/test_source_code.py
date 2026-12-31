@@ -207,3 +207,24 @@ def test_message_arguments_are_never_lost(msg, args, expected):
     details = {"msg": msg, "args": args}
     replace_msg_args(details)
     assert details == {"msg": expected}
+
+
+def test_chained_exceptions_do_not_disturb_the_stack(project, client):
+    """bug-trail-core 3.3 also records the frames of the causes, under ids of their own."""
+    from bug_trail_core.handlers import BugTrailHandler
+
+    handler = BugTrailHandler(app_module.STATE.db_path)
+    logger = logging.Logger("chain-test")
+    logger.addHandler(handler)
+    try:
+        try:
+            raise KeyError("inner")
+        except KeyError as error:
+            raise ValueError("outer") from error
+    except ValueError:
+        logger.exception("chained")
+    handler.close()
+
+    text = detail(client)
+    assert "<h2>ValueError</h2>" in text
+    assert text.count('class="usa-accordion__button"') == 1

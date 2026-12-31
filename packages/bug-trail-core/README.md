@@ -5,7 +5,9 @@
 This is a workstation logger to capture bugs encountered while you are writing code.
 
 `bug-trail-core` is the logging handler: it writes your errors to a SQLite database. `bug-trail` is the local web app
-that displays them.
+that displays them:
+
+<img src="https://raw.githubusercontent.com/matthewdeanmartin/bug_trail/main/img/screenshot.png" width="800" alt="An error in Bug Trail: the exception, the line of code that raised it, and the local variables of each call">
 
 ## Installation
 
