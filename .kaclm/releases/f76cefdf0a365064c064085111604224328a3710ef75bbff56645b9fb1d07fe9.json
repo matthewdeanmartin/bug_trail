@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "tag": "bug-trail-core-v3.2.0",
+  "version": "3.2.0",
+  "base_sha": "58eeb266b6a505e57435eb372a95bd959f0f136b",
+  "component": "bug-trail-core",
+  "repository": "matthewdeanmartin/bug_trail",
+  "release_id": null,
+  "tag_sha": "",
+  "changelog": "packages/bug-trail-core/CHANGELOG.md",
+  "version_files": []
+}
