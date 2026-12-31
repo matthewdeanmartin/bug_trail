@@ -19,7 +19,7 @@ ALL_TABLES = [
     "traceback_info",
 ]
 
-ENTIRE_LOG_SET = (
+LOGS_WITH_EXCEPTIONS = (
     "SELECT logs.*, "
     "exception_instance.args as exception_args, "
     "exception_instance.str_repr as exception_str, "
@@ -32,7 +32,6 @@ ENTIRE_LOG_SET = (
     "on logs.record_id = exception_instance.record_id "
     "left outer join exception_type "
     "on exception_instance.type_id = exception_type.id "
-    "ORDER BY created DESC"
 )
 
 
@@ -93,7 +92,7 @@ def fetch_log_data(
             raise
 
     # Query to fetch all rows from the logs table
-    query = ENTIRE_LOG_SET
+    query = LOGS_WITH_EXCEPTIONS + "ORDER BY created DESC"
     if limit != -1:
         query += f" LIMIT {limit} OFFSET {offset}"
     execute_safely(cursor, query, db_path)
@@ -159,121 +158,107 @@ def fetch_table_as_list_of_dict(db_path: str, table: str) -> list[dict[str, Any]
     return data
 
 
-def fetch_log_data_grouped(db_path: str) -> Any:
+def fetch_log_entry(db_path: str, record_id: str) -> dict[str, dict[str, Any]] | None:
     """
-    Fetch all log records from the database, and group them into a nested dictionary.
+    Fetch one log record, its fields grouped for display.
 
     Args:
         db_path (str): Path to the SQLite database
+        record_id (str): The record's primary key
 
     Returns:
-        Any: A nested dictionary containing all log records
+        dict[str, dict[str, Any]] | None: Groups of fields, or None if there is no such record
     """
-    # Connect to the SQLite database
     conn = connect(db_path)
-    logger.debug(f"Connected to {db_path}")
     try:
         cursor = conn.cursor()
-    except sqlite3.ProgrammingError as ex:
-        if "closed" in str(ex):
-            # unexpectedly closed.
-            conn = connect(db_path)
-            cursor = conn.cursor()
-        else:
-            raise
-
-    # Query to fetch all rows from the logs table
-    query = ENTIRE_LOG_SET
-    execute_safely(cursor, query, db_path)
-
-    # Fetching column names from the cursor
-    columns = [description[0] for description in cursor.description]
-
-    # Fetch all rows, and convert each row to a grouped dictionary
-    rows = cursor.fetchall()
-    log_data = []
-    for row in rows:
-        log_record = dict(zip(columns, row, strict=True))
-
-        # Grouping the log record
-        grouped_record = {
-            "MessageDetails": {
-                key: log_record[key] for key in ["msg", "args", "levelname", "levelno"]
-            },
-            "SourceContext": {
-                key: log_record[key]
-                for key in [
-                    "name",
-                    "pathname",
-                    "filename",
-                    "module",
-                    "funcName",
-                    "lineno",
-                ]
-            },
-            "TemporalDetails": {
-                key: log_record[key] for key in ["created", "msecs", "relativeCreated"]
-            },
-            "ProcessThreadContext": {
-                key: log_record[key]
-                for key in ["process", "processName", "thread", "threadName"]
-            },
-            "ExceptionDetails": {
-                key: log_record.get(key)
-                for key in [
-                    "exc_info",
-                    "exc_text",
-                    "exception_args",
-                    "exception_str",
-                    "comments",
-                    "exception_name",
-                    "exception_docstring",
-                    "exception_hierarchy",
-                ]
-            },
-            "StackDetails": {key: log_record[key] for key in ["stack_info"]},
-            "UserData": {
-                key: log_record[key]
-                for key in log_record.keys()
-                - {
-                    "msg",
-                    "args",
-                    "levelname",
-                    "levelno",
-                    "name",
-                    "pathname",
-                    "filename",
-                    "module",
-                    "funcName",
-                    "lineno",
-                    "created",
-                    "msecs",
-                    "relativeCreated",
-                    "process",
-                    "processName",
-                    "thread",
-                    "threadName",
-                    "exc_info",
-                    "exc_text",
-                    "stack_info",
-                    # exception table
-                    "exception_args",
-                    "exception_str",
-                    "comments",
-                    "exception_name",
-                    "exception_docstring",
-                    "exception_hierarchy",
-                }
-            },
-        }
-        log_data.append(grouped_record)
-
-    # Close the connection
-    conn.close()
-    return log_data
+        query = LOGS_WITH_EXCEPTIONS + "WHERE logs.record_id = ?"
+        execute_safely(cursor, query, db_path, (record_id,))
+        row = cursor.fetchone()
+        if row is None:
+            return None
+        columns = [description[0] for description in cursor.description]
+        return group_log_record(dict(zip(columns, row, strict=True)))
+    finally:
+        conn.close()
 
 
-def execute_safely(cursor: sqlite3.Cursor, query: str, db_path: str) -> None:
+def group_log_record(log_record: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Group a record's fields. Those that belong to no group end up in OtherDetails."""
+    groups = {
+        "MessageDetails": {
+            key: log_record[key] for key in ["msg", "args", "levelname", "levelno"]
+        },
+        "SourceContext": {
+            key: log_record[key]
+            for key in [
+                "name",
+                "pathname",
+                "filename",
+                "module",
+                "funcName",
+                "lineno",
+            ]
+        },
+        "TemporalDetails": {
+            key: log_record[key] for key in ["created", "msecs", "relativeCreated"]
+        },
+        "ProcessThreadContext": {
+            key: log_record[key]
+            for key in ["process", "processName", "thread", "threadName"]
+        },
+        "ExceptionDetails": {
+            key: log_record.get(key)
+            for key in [
+                "exc_info",
+                "exc_text",
+                "exception_args",
+                "exception_str",
+                "comments",
+                "exception_name",
+                "exception_docstring",
+                "exception_hierarchy",
+            ]
+        },
+        "StackDetails": {key: log_record[key] for key in ["stack_info"]},
+    }
+    grouped = {key for group in groups.values() for key in group}
+    groups["OtherDetails"] = {
+        key: value for key, value in log_record.items() if key not in grouped
+    }
+    return groups
+
+
+def fetch_frames(db_path: str, record_id: str) -> list[dict[str, Any]]:
+    """
+    Fetch the variables of each stack frame of a logged exception, outermost frame first.
+
+    Args:
+        db_path (str): Path to the SQLite database
+        record_id (str): The log record's primary key
+
+    Returns:
+        list[dict[str, Any]]: For each frame its "f_locals" and "f_globals", as stored
+    """
+    conn = connect(db_path)
+    try:
+        cursor = conn.cursor()
+        query = (
+            "SELECT f_locals, f_globals FROM traceback_info "
+            "WHERE exception_instance_id = ? ORDER BY frame_number"
+        )
+        execute_safely(cursor, query, db_path, (record_id,))
+        return [
+            {"f_locals": f_locals, "f_globals": f_globals}
+            for f_locals, f_globals in cursor.fetchall()
+        ]
+    finally:
+        conn.close()
+
+
+def execute_safely(
+    cursor: sqlite3.Cursor, query: str, db_path: str, parameters: tuple[Any, ...] = ()
+) -> None:
     """
     Execute a query safely, creating the table if it doesn't exist
 
@@ -281,14 +266,15 @@ def execute_safely(cursor: sqlite3.Cursor, query: str, db_path: str) -> None:
         cursor (sqlite3.Cursor): The cursor to use
         query (str): The query to execute
         db_path (str): The path to the database
+        parameters (tuple[Any, ...]): Values for the placeholders in the query
     """
     try:
         logger.debug(query)
-        cursor.execute(query)
+        cursor.execute(query, parameters)
     except sqlite3.OperationalError as se:
         if "no such table" in str(se):
-            handler = BaseErrorLogHandler(db_path)
-            handler.create_table()
-            cursor.execute(query)
+            # The handler creates any missing tables.
+            BaseErrorLogHandler(db_path).close()
+            cursor.execute(query, parameters)
         else:
             raise

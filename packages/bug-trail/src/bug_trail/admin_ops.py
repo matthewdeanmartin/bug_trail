@@ -47,7 +47,7 @@ def reset_all(db_path: str) -> None:
         finally:
             conn.close()
     # Recreate schema by constructing a handler (idempotent).
-    BaseErrorLogHandler(db_path)
+    BaseErrorLogHandler(db_path).close()
 
 
 def table_counts(db_path: str) -> dict[str, int]:

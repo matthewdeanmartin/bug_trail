@@ -7,10 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- The stack of each exception, with the local variables of every call.
+- Your code around each call, when you set `source_folder` or `--source`. Only Python files in that folder are shown.
+- `bug_trail start` shows your logs in a local web page that refreshes when your app logs something.
+- `bug_trail admin clear` and `bug_trail admin reset`, also on the Admin page.
+- `--allowed-host` accepts requests for another host name, for use behind a proxy.
+- Fields passed to the logger with `extra=` are shown.
+- Help page with setup instructions.
 - Python 3.15 support.
 
+### Changed
+- Requires bug-trail-core 3.2.0 or newer.
+- Pages use the U.S. Web Design System, served by the viewer itself. Nothing is loaded from the internet.
+
+### Removed
+- Generating HTML files. Use `bug_trail start` instead; `report_folder` has no effect.
+- The `--watch` option. The log list always refreshes.
+- The `--clear` option. Use `bug_trail admin clear`.
+
 ### Fixed
-- The source distribution, and the wheel built from it, include the Python code.
+- A message whose arguments can't be formatted is shown with its arguments.
+
+### Security
+- Pages have a Content-Security-Policy that blocks inline scripts and all outside resources.
+- Requests that other websites make through your browser are refused, so they can't read or delete your logs.
 
 ## [3.0.0] - 2025-06-21
 ### Changed
@@ -47,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Split into separate libraries
 - Quality of life logging improvements
 
+[Unreleased]: https://github.com/matthewdeanmartin/bug_trail/compare/v3.0.0...HEAD
 [3.0.0]: https://github.com/matthewdeanmartin/bug_trail/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/matthewdeanmartin/bug_trail/compare/v2.0.1...v2.3.0
 [2.0.1]: https://github.com/matthewdeanmartin/bug_trail/compare/v2.0.0...v2.0.1

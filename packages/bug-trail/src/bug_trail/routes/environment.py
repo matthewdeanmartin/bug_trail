@@ -27,9 +27,15 @@ def environment(request: Request) -> HTMLResponse:
     for row in rows:
         raw = row.get("urls")
         try:
-            row["urls"] = json.loads(raw) if raw else {}
+            urls = json.loads(raw) if raw else {}
         except (ValueError, TypeError):
-            row["urls"] = {}
+            urls = {}
+        # Package metadata may say anything, e.g. javascript:
+        row["urls"] = {
+            name: url
+            for name, url in urls.items()
+            if str(url).lower().startswith(("https://", "http://"))
+        }
     return render(request, "view_python_environment.jinja", logs=rows)
 
 

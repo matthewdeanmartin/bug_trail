@@ -1,27 +1,23 @@
 {% extends "view_base.jinja" %}
-{% block title %}Bug Trail &mdash; Python Environment{% endblock %}
+{% block title %}Python environment &mdash; Bug Trail{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Python Environment</h1>
+<h1>Python environment</h1>
 {% if not logs %}
-  <p class="text-muted">No library info recorded.</p>
+<p>No library info recorded.</p>
 {% else %}
-<div class="table-responsive">
-<table class="table table-striped table-sm">
+<div class="usa-table-container--scrollable" tabindex="0" role="region" aria-label="Installed libraries">
+<table class="usa-table usa-table--borderless usa-table--striped usa-table--compact">
   <thead>
-    <tr>
-      <th>Library</th>
-      <th>Version</th>
-      <th>URLs</th>
-    </tr>
+    <tr><th scope="col">Library</th><th scope="col">Version</th><th scope="col">Links</th></tr>
   </thead>
   <tbody>
     {% for log in logs %}
     <tr>
-      <td>{{ log.library_name }}</td>
+      <th scope="row">{{ log.library_name }}</th>
       <td>{{ log.version }}</td>
       <td>
         {% for name, url in log.urls.items() %}
-          <a href="{{ url }}" target="_blank" rel="noopener">{{ name }}</a><br>
+        <a class="usa-link margin-right-1" href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ name }}</a>
         {% endfor %}
       </td>
     </tr>

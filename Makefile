@@ -22,6 +22,11 @@ test-core-pythons:
 	uv run --isolated --python 3.12 --package bug-trail-core --with pytest pytest packages/bug-trail-core/tests
 	uv run --isolated --python 3.15 --package bug-trail-core --with pytest pytest packages/bug-trail-core/tests
 
+# Refresh the USWDS files and syntax colors that the viewer serves (static/uswds, static/css/pygments.css)
+.PHONY: vendor
+vendor:
+	uv run python scripts/vendor_uswds.py
+
 # Build each package into dist/<package>/, then use the wheels outside the workspace:
 # tests run against the source tree, so they can't notice files missing from a wheel.
 .PHONY: dist

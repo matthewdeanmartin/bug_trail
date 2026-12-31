@@ -114,7 +114,7 @@ jobs:
           VERSION: ${{ needs.bump.outputs.version }}
           COMPONENT: ${{ inputs.component }}
         run: |
-          uvx --from keepachangelog-manager-fork==6.14.0 kaclm github-pr --repository "$GITHUB_REPOSITORY" \
+          uvx --from keepachangelog-manager-fork==6.14.0 kaclm --component "$COMPONENT" github-pr --repository "$GITHUB_REPOSITORY" \
             --head "$BRANCH" --base main --no-skip-ci \
             --title "chore: release $COMPONENT $VERSION" \
             --body "Bumps to $VERSION; tests and builds passed in Prepare Release, so checks waiting for approval here are optional. After merging, publish the draft GitHub release to tag this version and upload it."

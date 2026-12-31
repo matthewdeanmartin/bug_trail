@@ -1,43 +1,42 @@
 {% extends "view_base.jinja" %}
-{% block title %}Bug Trail &mdash; Logs{% endblock %}
+{% set auto_refresh = true %}
+{% block title %}Logs &mdash; Bug Trail{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Error Logs <small class="text-muted">({{ row_count }})</small></h1>
-<div class="table-responsive">
-<table class="table table-striped table-sm align-middle">
+<h1>Logs <span class="text-base-dark font-body-md text-normal">{{ row_count }} recorded</span></h1>
+<div class="usa-table-container--scrollable" tabindex="0" role="region" aria-label="Log entries">
+<table class="usa-table usa-table--borderless usa-table--striped usa-table--compact width-full">
   <thead>
     <tr>
-      <th style="width: 7rem;">Details</th>
-      <th>Timestamp</th>
-      <th>Module</th>
-      <th>Function</th>
-      <th>Level</th>
-      <th>Message</th>
-      <th>File</th>
+      <th scope="col">Level</th>
+      <th scope="col">Message</th>
+      <th scope="col">Exception</th>
+      <th scope="col">Location</th>
+      <th scope="col">Time</th>
     </tr>
   </thead>
   <tbody>
     {% for log in logs %}
     <tr>
-      <td><a class="btn btn-sm btn-outline-primary" href="/log/{{ log.detail_key }}">View</a></td>
+      <td>{% with level = log.levelname, number = log.levelno %}{% include "level_tag.jinja" %}{% endwith %}</td>
+      <td class="bt-message">{% if log.record_id %}<a class="usa-link" href="/log/{{ log.record_id|urlencode }}">{{ log.msg or "(no message)" }}</a>{% else %}{{ log.msg }}{% endif %}</td>
+      <td>{{ log.exception_name or "" }}</td>
+      <td>{{ log.filename_display }}<br><span class="text-base-dark">{{ log.funcName or "" }}</span></td>
       <td>{{ log.created }}</td>
-      <td>{{ log.module }}</td>
-      <td>{{ log.funcName }}</td>
-      <td>{{ log.levelname }}</td>
-      <td>{{ log.msg }}</td>
-      <td>{{ log.filename_display }}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 </div>
-{% if pages|length > 1 %}
-<nav aria-label="Pagination">
-  <ul class="pagination">
-    {% for p in pages %}
-    <li class="page-item {% if p == current_page %}active{% endif %}">
-      <a class="page-link" href="/?page={{ p }}">{{ p + 1 }}</a>
-    </li>
-    {% endfor %}
+{% if page_count > 1 %}
+<nav aria-label="Pagination" class="usa-pagination">
+  <ul class="usa-pagination__list">
+    {% if current_page > 0 %}
+    <li class="usa-pagination__item usa-pagination__arrow"><a class="usa-pagination__link" href="/?page={{ current_page - 1 }}">Newer</a></li>
+    {% endif %}
+    <li class="usa-pagination__item padding-x-2">Page {{ current_page + 1 }} of {{ page_count }}</li>
+    {% if current_page + 1 < page_count %}
+    <li class="usa-pagination__item usa-pagination__arrow"><a class="usa-pagination__link" href="/?page={{ current_page + 1 }}">Older</a></li>
+    {% endif %}
   </ul>
 </nav>
 {% endif %}

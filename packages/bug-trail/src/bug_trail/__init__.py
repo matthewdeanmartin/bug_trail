@@ -1,5 +1,5 @@
 """
-CLI tool generates a static website for data capture by cli.
+Local web server that shows the errors captured by bug_trail_core.
 """
 
 __all__ = ["__version__"]

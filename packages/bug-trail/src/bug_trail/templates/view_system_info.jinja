@@ -1,22 +1,17 @@
 {% extends "view_base.jinja" %}
-{% block title %}Bug Trail &mdash; System Info{% endblock %}
+{% block title %}System info &mdash; Bug Trail{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">System Info</h1>
+<h1>System info</h1>
 {% if not log %}
-  <p class="text-muted">No system info recorded.</p>
+<p>No system info recorded.</p>
 {% else %}
-<div class="log-detail">
-  {% if log.get("snapshot_date") %}
-    <p class="text-muted">Snapshot: {{ log["snapshot_date"] }}</p>
-  {% endif %}
-  <dl>
-    {% for key, value in log.items() %}
-      {% if key not in ("snapshot_date", "id") %}
-        <dt>{{ key|pretty }}:</dt>
-        <dd>{{ value }}</dd>
-      {% endif %}
-    {% endfor %}
-  </dl>
-</div>
+{% if log.get("snapshot_date") %}<p>Recorded {{ log["snapshot_date"] }} UTC</p>{% endif %}
+<table class="usa-table usa-table--borderless usa-table--compact">
+  <tbody>
+    {% for key, value in log.items() %}{% if key not in ("snapshot_date", "id") %}
+    <tr><th scope="row">{{ key|pretty }}</th><td>{{ value }}</td></tr>
+    {% endif %}{% endfor %}
+  </tbody>
+</table>
 {% endif %}
 {% endblock %}

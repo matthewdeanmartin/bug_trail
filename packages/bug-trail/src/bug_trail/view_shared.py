@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import datetime
+import json
 import logging
 from typing import Any
 
@@ -12,13 +13,11 @@ import humanize
 logger = logging.getLogger(__name__)
 
 
-def humanize_time(created: float, msecs: float = 0.0) -> str:
+def humanize_time(created: float) -> str:
     """Convert epoch seconds to a human-readable date + relative time."""
     if not isinstance(created, float):
         created = float(created)
-    if not isinstance(msecs, float):
-        msecs = float(msecs)
-    full_datetime = datetime.datetime.fromtimestamp(created + msecs / 1000.0)
+    full_datetime = datetime.datetime.fromtimestamp(created)
     formatted_date = full_datetime.strftime("%B %d, %Y %H:%M:%S")
     relative_time = humanize.naturaltime(datetime.datetime.now() - full_datetime)
     return f"{formatted_date}, {relative_time}"
@@ -93,11 +92,48 @@ def replace_msg_args(message_details: dict[str, Any]) -> None:
     args = message_details.get("args")
     if args and args != "()":
         try:
-            args_dict = ast.literal_eval(args)
-            try:
-                message_details["msg"] = message_details["msg"] % args_dict
-            except TypeError:
-                message_details["msg"] = f"{message_details['msg']} % {args_dict}"
-        except (ValueError, SyntaxError):
-            pass
+            message_details["msg"] = message_details["msg"] % ast.literal_eval(args)
+        except Exception:
+            # An argument has no literal form, or doesn't suit the format.
+            message_details["msg"] = f"{message_details['msg']} % {args}"
     message_details.pop("args", None)
+
+
+MAX_VALUE_LENGTH = 5_000
+
+
+def pretty_variables(stored: str | None) -> list[tuple[str, str]]:
+    """
+    Turn stored variables into (name, value) pairs for display, leaving out Python's own such as
+    __builtins__.
+
+    >>> pretty_variables('{"x": 1, "name": "Ann", "__name__": "app"}')
+    [('x', '1'), ('name', 'Ann')]
+    """
+    if not stored:
+        return []
+    try:
+        variables = json.loads(stored)
+    except ValueError:
+        variables = stored
+    if not isinstance(variables, dict):
+        # bug-trail-core before 3.2.0 stored all variables as one string on Python 3.13+
+        return [("(all variables)", _shorten(str(variables)))]
+    return [
+        (
+            name,
+            _shorten(
+                value
+                if isinstance(value, str)
+                else json.dumps(value, indent=2, ensure_ascii=False)
+            ),
+        )
+        for name, value in variables.items()
+        if not (name.startswith("__") and name.endswith("__"))
+    ]
+
+
+def _shorten(text: str) -> str:
+    if len(text) <= MAX_VALUE_LENGTH:
+        return text
+    return f"{text[:MAX_VALUE_LENGTH]}\n… ({len(text):,} characters in all)"

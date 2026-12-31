@@ -1,29 +1,27 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom">
-  <div class="container-fluid">
-    <a class="navbar-brand bt-brand" href="/">
-      <img src="/static/img/logo.png" alt="Bug Trail"> Bug Trail
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#bt-nav" aria-controls="bt-nav" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="bt-nav">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item">
-          <a class="nav-link {% if nav_active == 'main' %}active{% endif %}" href="/">Logs</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if nav_active == 'environment' %}active{% endif %}" href="/environment">Python Environment</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if nav_active == 'system' %}active{% endif %}" href="/system">System Info</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if nav_active == 'admin' %}active{% endif %}" href="/admin">Admin</a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link {% if nav_active == 'help' %}active{% endif %}" href="/help">Help</a>
-        </li>
-      </ul>
+<div class="usa-overlay"></div>
+<header class="usa-header usa-header--basic border-bottom-1px border-base-lighter">
+  <div class="usa-nav-container maxw-widescreen">
+    <div class="usa-navbar">
+      <div class="usa-logo">
+        <a class="usa-logo__text bt-brand" href="/"><img src="/static/img/logo.png" alt="">Bug Trail</a>
+      </div>
+      <button type="button" class="usa-menu-btn">Menu</button>
     </div>
+    <nav aria-label="Primary navigation" class="usa-nav">
+      <button type="button" class="usa-nav__close"><img src="/static/uswds/img/usa-icons/close.svg" alt="Close"></button>
+      <ul class="usa-nav__primary">
+        {% for name, url, label in [
+          ("main", "/", "Logs"),
+          ("environment", "/environment", "Python environment"),
+          ("system", "/system", "System info"),
+          ("admin", "/admin", "Admin"),
+          ("help", "/help", "Help"),
+        ] %}
+        <li class="usa-nav__primary-item">
+          <a class="usa-nav-link{% if nav_active == name %} usa-current{% endif %}" href="{{ url }}"{% if nav_active == name %} aria-current="{{ 'page' if request.url.path == url else 'true' }}"{% endif %}><span>{{ label }}</span></a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
   </div>
-</nav>
+</header>

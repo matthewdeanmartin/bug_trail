@@ -24,7 +24,11 @@ class _Handler(FileSystemEventHandler):
         if not isinstance(event, FileModifiedEvent):
             return
         src = str(event.src_path)
-        if src.endswith(self._filename) or src.endswith(".db") or src.endswith(".db-wal"):
+        if (
+            src.endswith(self._filename)
+            or src.endswith(".db")
+            or src.endswith(".db-wal")
+        ):
             self._owner.notify()
 
 

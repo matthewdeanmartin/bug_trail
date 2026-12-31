@@ -10,7 +10,9 @@ Subcommands:
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import logging
+import os
 import sys
 
 from bug_trail_core import read_config
@@ -54,6 +56,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "--source", type=str, default=None, help="Override source folder from config."
     )
     start.add_argument(
+        "--allowed-host",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="Also accept requests for this host name, e.g. behind a proxy. Can be repeated.",
+    )
+    start.add_argument(
         "--reload", action="store_true", help="Auto-reload on code changes (dev mode)."
     )
 
@@ -80,19 +89,33 @@ def _resolve_db_path(args: argparse.Namespace) -> tuple[str, str]:
     return db_path, source_folder
 
 
+def _is_loopback(host: str) -> bool:
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return host.lower() == "localhost"
+
+
 def _cmd_start(args: argparse.Namespace) -> int:
     import uvicorn
 
     db_path, source_folder = _resolve_db_path(args)
 
-    # Stash paths in env-ish globals for the app factory.
-    from bug_trail import app as app_module
-
-    app_module.configure(db_path=db_path, source_folder=source_folder)
+    # Read by bug_trail.app, which --reload imports in another process.
+    os.environ["BUG_TRAIL_DB_PATH"] = os.path.abspath(db_path)
+    os.environ["BUG_TRAIL_SOURCE_FOLDER"] = (
+        os.path.abspath(source_folder) if source_folder else ""
+    )
+    os.environ["BUG_TRAIL_ALLOWED_HOSTS"] = " ".join([args.host, *args.allowed_host])
 
     url = f"http://{args.host}:{args.port}"
     print(f"Bug Trail server starting at {url}")
     print(f"  Database: {db_path}")
+    print(f"  Source:   {source_folder or '(not set; use --source to see your code)'}")
+    if not _is_loopback(args.host):
+        print(
+            "  WARNING: anyone who can reach this address can read and clear your logs."
+        )
     print(f"  Open {url}/help for setup instructions.")
     print("  Press Ctrl+C to stop.")
 

@@ -1,0 +1,37 @@
+/* Additions to USWDS. Use its classes and utilities first. */
+
+.bt-brand { align-items: center; display: inline-flex; gap: 0.5rem; }
+.bt-brand img { height: 2rem; }
+
+.usa-nav__primary { list-style: none; }
+
+/* USWDS limits text to a readable width; code and tables need the room. */
+.bt-main > .usa-table-container--scrollable,
+.bt-main > .usa-accordion,
+.bt-main > pre { max-width: none; }
+
+.bt-message, .bt-variables pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.bt-text, .bt-code {
+  background: #fff;
+  border: 1px solid #dfe1e2;
+  font-family: "Roboto Mono Web", "Bitstream Vera Sans Mono", Consolas, Courier, monospace;
+  font-size: 0.87rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  padding: 0.75rem;
+}
+.bt-text code, .bt-code code, .bt-code pre { font: inherit; margin: 0; }
+.bt-code .linenos { color: #565c65; user-select: none; }
+.bt-code .hll { background: #fee685; display: block; }
+.bt-code--whole .hll { scroll-margin-top: 30vh; }
+
+.bt-main > .usa-accordion { margin-top: 1rem; }
+
+/* As narrow as the names allow */
+.bt-variables th { vertical-align: top; }
+.bt-variables th:first-child { white-space: nowrap; width: 1%; }
+.bt-variables pre { font-size: 0.87rem; margin: 0; max-height: 20rem; overflow-y: auto; }
+
+.bt-hierarchy dt { font-weight: bold; }
+.bt-hierarchy dd { margin: 0 0 0.5rem 1.5rem; }

@@ -1,0 +1,6 @@
+{% extends "view_base.jinja" %}
+{% block title %}{{ path }} &mdash; Bug Trail{% endblock %}
+{% block content %}
+<h1 class="font-mono-lg bt-message">{{ path }}</h1>
+<div class="bt-code bt-code--whole">{{ html }}</div>
+{% endblock %}

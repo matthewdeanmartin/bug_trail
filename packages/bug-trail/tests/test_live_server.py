@@ -16,10 +16,27 @@ def test_installed_http_server(tmp_path: Path) -> None:
         port = listener.getsockname()[1]
     config = tmp_path / "pyproject.toml"
     config.write_text("[tool.bug_trail]\n", encoding="utf-8")
-    environment = {**os.environ, "APPDATA": str(tmp_path), "LOCALAPPDATA": str(tmp_path)}
+    environment = {
+        **os.environ,
+        "APPDATA": str(tmp_path),
+        "LOCALAPPDATA": str(tmp_path),
+    }
     with (tmp_path / "server.log").open("w", encoding="utf-8") as log:
         process = subprocess.Popen(
-            [sys.executable, "-m", "bug_trail", "start", "--host", "127.0.0.1", "--port", str(port), "--db", str(tmp_path / "empty.db"), "--config", str(config)],
+            [
+                sys.executable,
+                "-m",
+                "bug_trail",
+                "start",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(port),
+                "--db",
+                str(tmp_path / "empty.db"),
+                "--config",
+                str(config),
+            ],
             cwd=tmp_path,
             env=environment,
             stdout=log,
@@ -29,13 +46,17 @@ def test_installed_http_server(tmp_path: Path) -> None:
             deadline = time.monotonic() + 15
             while True:
                 try:
-                    with urlopen(f"http://127.0.0.1:{port}/help", timeout=1) as response:
+                    with urlopen(
+                        f"http://127.0.0.1:{port}/help", timeout=1
+                    ) as response:
                         assert response.status == 200
                         assert "Getting started" in response.read().decode("utf-8")
                     break
                 except URLError:
                     assert process.poll() is None, "server exited; see server.log"
-                    assert time.monotonic() < deadline, "server did not start; see server.log"
+                    assert (
+                        time.monotonic() < deadline
+                    ), "server did not start; see server.log"
                     time.sleep(0.1)
             with urlopen(f"http://127.0.0.1:{port}/", timeout=5) as response:
                 assert response.status == 200

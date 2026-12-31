@@ -2,13 +2,13 @@
 
 Bug Trail is split into two packages:
 1.  **`bug-trail-core`**: The logging handler and data storage logic (lightweight).
-2.  **`bug-trail`**: The static HTML generator and CLI tool (includes `bug-trail-core`).
+2.  **`bug-trail`**: The viewer, a local web server (includes `bug-trail-core`).
 
 ## Installation Methods
 
 ### For the Full Experience (Recommended)
 
-To use the logging handler and the static report generator, install `bug-trail`:
+To use the logging handler and the viewer, install `bug-trail`:
 
 ```bash
 pip install bug-trail
@@ -37,5 +37,5 @@ uv add bug-trail
 To run the CLI tool without installing it globally:
 
 ```bash
-uv run bug_trail --db my_errors.db
+uvx --from bug-trail bug_trail start --db my_errors.db
 ```

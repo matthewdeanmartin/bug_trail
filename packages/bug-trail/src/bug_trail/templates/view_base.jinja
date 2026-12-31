@@ -1,42 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    {% block head %}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
-    <style>
-        .log-detail { font-family: Arial, sans-serif; margin: 20px; }
-        .log-detail dt { font-weight: bold; }
-        .log-detail dd { margin: 0 0 20px 0; padding: 0 0 0 20px; }
-        .bt-brand img { height: 28px; margin-right: 8px; vertical-align: middle; }
-        pre { background: #f7f7f9; padding: 12px; border-radius: 4px; overflow-x: auto; }
-        .danger-zone { border: 1px solid #dc3545; padding: 16px; border-radius: 6px; }
-    </style>
-    <title>{% block title %}Bug Trail{% endblock %}</title>
-    {% endblock %}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bug Trail{% endblock %}</title>
+  <link rel="icon" href="/static/img/logo.png">
+  {# The Content-Security-Policy in security.py allows no inline scripts or styles, and nothing from other sites. #}
+  <script src="/static/uswds/js/uswds-init.min.js"></script>
+  <link rel="stylesheet" href="/static/uswds/css/uswds.min.css">
+  <link rel="stylesheet" href="/static/css/pygments.css">
+  <link rel="stylesheet" href="/static/css/bug_trail.css">
+  <script src="/static/uswds/js/uswds.min.js" defer></script>
+  <script src="/static/js/bug_trail.js" defer></script>
 </head>
-<body>
-    {% include "view_navbar.jinja" %}
-    <main id="content" class="container-fluid py-3">{% block content %}{% endblock %}</main>
-    <footer class="container-fluid py-3 text-muted small">
-        {% block footer %}
-        &copy; Copyright 2024 Matthew Martin &mdash; MIT License. Bug Trail live server.
-        {% endblock %}
-    </footer>
-    <script>
-      (function () {
-        if (typeof EventSource === "undefined") return;
-        let debounce = null;
-        const es = new EventSource("/events");
-        es.onmessage = function (e) {
-          if (e.data !== "refresh") return;
-          if (debounce) clearTimeout(debounce);
-          debounce = setTimeout(function () { location.reload(); }, 500);
-        };
-        es.onerror = function () { /* browser auto-retries */ };
-      })();
-    </script>
+<body{% if auto_refresh %} data-auto-refresh{% endif %}>
+  <a class="usa-skipnav" href="#content">Skip to main content</a>
+  {% include "view_navbar.jinja" %}
+  <main id="content" class="grid-container-widescreen padding-y-4 usa-prose bt-main">{% block content %}{% endblock %}</main>
+  <footer class="grid-container-widescreen padding-y-3 text-base-dark font-body-2xs">
+    &copy; 2024&ndash;2026 Matthew Martin &mdash; MIT License. Bug Trail live server.
+  </footer>
 </body>
 </html>

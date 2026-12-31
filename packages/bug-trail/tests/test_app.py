@@ -34,7 +34,7 @@ def configured_db(tmp_path, monkeypatch):
 
 
 def test_help_page_ok():
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.get("/help")
     assert r.status_code == 200
     assert "Getting started" in r.text
@@ -42,22 +42,22 @@ def test_help_page_ok():
 
 def test_empty_state_when_no_db(monkeypatch, tmp_path):
     monkeypatch.setattr(app_module.STATE, "db_path", str(tmp_path / "missing.db"))
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.get("/")
     assert r.status_code == 200
     assert "No log data yet" in r.text
 
 
 def test_index_lists_logs(configured_db):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.get("/")
     assert r.status_code == 200
-    assert "Error Logs" in r.text
+    assert "1 recorded" in r.text
     assert "something broke" in r.text
 
 
 def test_detail_page(configured_db):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.get("/")
     assert r.status_code == 200
     # Grab a detail URL from the rendered page.
@@ -67,18 +67,18 @@ def test_detail_page(configured_db):
     assert match, "expected a detail link in the index page"
     detail = client.get(match.group(1))
     assert detail.status_code == 200
-    assert "Basic Data" in detail.text
+    assert "Logged at" in detail.text
 
 
 def test_admin_page_lists_counts(configured_db):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.get("/admin")
     assert r.status_code == 200
-    assert "Row counts" in r.text
+    assert "Delete logs" in r.text
 
 
 def test_admin_clear_requires_confirm(configured_db):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     # Missing confirm returns a redirect without clearing.
     r = client.post("/admin/clear", data={}, follow_redirects=False)
     assert r.status_code == 303
@@ -88,7 +88,7 @@ def test_admin_clear_requires_confirm(configured_db):
 
 
 def test_admin_clear_then_empty(configured_db):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.post("/admin/clear", data={"confirm": "yes"}, follow_redirects=False)
     assert r.status_code == 303
     r2 = client.get("/")
@@ -96,13 +96,13 @@ def test_admin_clear_then_empty(configured_db):
 
 
 def test_environment_and_system_render(configured_db):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     assert client.get("/environment").status_code == 200
     assert client.get("/system").status_code == 200
 
 
 def test_health_endpoint():
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     r = client.get("/health")
     assert r.status_code == 200
     assert r.text == "ok"

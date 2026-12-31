@@ -11,8 +11,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from jinja2 import Environment, FileSystemLoader
 
 from bug_trail.db_watcher import DbWatcher
+from bug_trail.security import SecurityMiddleware
+from bug_trail.source_code import SourceFolder
 
 logger = logging.getLogger(__name__)
 
@@ -21,18 +24,21 @@ logger = logging.getLogger(__name__)
 class AppState:
     """Process-wide runtime state for the web server."""
 
-    db_path: str = ""
-    source_folder: str = ""
+    # From the environment because `start --reload` runs the app in another process.
+    db_path: str = os.environ.get("BUG_TRAIL_DB_PATH", "")
+    source_folder: str = os.environ.get("BUG_TRAIL_SOURCE_FOLDER", "")
+    allowed_hosts: list[str] = field(
+        default_factory=lambda: os.environ.get("BUG_TRAIL_ALLOWED_HOSTS", "").split()
+    )
     watcher: DbWatcher | None = field(default=None)
 
 
 STATE = AppState()
 
 
-def configure(db_path: str, source_folder: str = "") -> None:
-    """Set runtime paths before uvicorn imports `app`."""
-    STATE.db_path = db_path
-    STATE.source_folder = source_folder
+def source_folder() -> SourceFolder:
+    """The folder whose code may be shown"""
+    return SourceFolder(STATE.source_folder)
 
 
 def _package_dir() -> str:
@@ -40,7 +46,12 @@ def _package_dir() -> str:
 
 
 def _templates() -> Jinja2Templates:
-    templates = Jinja2Templates(directory=os.path.join(_package_dir(), "templates"))
+    # Log messages are untrusted text. By default Starlette escapes only .html templates, not .jinja.
+    env = Environment(
+        loader=FileSystemLoader(os.path.join(_package_dir(), "templates")),
+        autoescape=True,
+    )
+    templates = Jinja2Templates(env=env)
     from bug_trail.view_shared import pretty_column_name
 
     templates.env.filters["pretty"] = pretty_column_name
@@ -62,7 +73,9 @@ async def lifespan(app: FastAPI):
         STATE.watcher = None
 
 
-app = FastAPI(title="Bug Trail", lifespan=lifespan)
+# FastAPI's API docs pages would load scripts from a CDN.
+app = FastAPI(title="Bug Trail", lifespan=lifespan, openapi_url=None)
+app.add_middleware(SecurityMiddleware, extra_hosts=STATE.allowed_hosts)
 
 app.mount(
     "/static",
@@ -91,7 +104,7 @@ def render(request: Request, name: str, **extra):
 
 
 def _nav_active(path: str) -> str:
-    if path == "/" or path.startswith("/log/"):
+    if path == "/" or path.startswith(("/log/", "/source/")):
         return "main"
     if path.startswith("/environment"):
         return "environment"

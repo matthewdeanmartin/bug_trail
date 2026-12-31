@@ -29,6 +29,7 @@ dependencies = [
     "uvicorn; python_version >= '3.15'",
     "humanize",
     "jinja2>=3.1.2",
+    "pygments>=2.19",
     "python-multipart",
     "watchdog>=3.0.0",
 ]

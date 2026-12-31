@@ -1,93 +1,101 @@
 {% extends "view_base.jinja" %}
-{% block title %}Bug Trail &mdash; Log Entry{% endblock %}
+{% block title %}{{ log.ExceptionDetails.exception_name or log.MessageDetails.levelname }} &mdash; Bug Trail{% endblock %}
+
+{% macro code(source) %}
+<div class="bt-code" tabindex="0" role="region" aria-label="Code of {{ source.path }}, around line {{ source.line }}">{{ source.html }}</div>
+<p class="margin-top-05"><a class="usa-link" href="/source/{{ source.path|urlencode }}?line={{ source.line }}#line-{{ source.line }}">{{ source.path }}, line {{ source.line }}</a></p>
+{% endmacro %}
+
+{% macro variables(items) %}
+<table class="usa-table usa-table--borderless usa-table--compact width-full bt-variables">
+  <thead><tr><th scope="col">Name</th><th scope="col">Value</th></tr></thead>
+  <tbody>
+    {% for name, value in items %}
+    <tr><th scope="row"><code>{{ name }}</code></th><td><pre>{{ value }}</pre></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
 {% block content %}
-<div class="container-fluid">
-  <p><a href="/" class="link-secondary">&larr; Back to logs</a></p>
-  <div class="card mb-3">
-    <div class="card-body">
-      <h5 class="card-title">Basic Data</h5>
-      <h1 class="h4">{{ log["MessageDetails"].get("levelname", "") }} : {{ log["MessageDetails"].get("msg", "") }}</h1>
-      {% if log.get("SourceContext") %}
-      <div><strong>Source:</strong>
-        {{ log["SourceContext"].get("module", "") }}.{{ log["SourceContext"].get("name", "") }}.{{ log["SourceContext"].get("funcName", "") }}
-        in {{ log["SourceContext"].get("filename", "?") }}
-        {% if log["SourceContext"].get("lineno") is not none %}({{ log["SourceContext"]["lineno"] }}){% endif %}
-      </div>
-      {% if log["SourceContext"].get("pathname") %}
-      <div class="text-muted small">Path: {{ log["SourceContext"]["pathname"] }}</div>
-      {% endif %}
-      {% endif %}
-      {% if log.get("TemporalDetails") %}
-      <div><strong>Time:</strong> {{ log["TemporalDetails"].get("created", "") }}
-        {% if log["TemporalDetails"].get("relativeCreated") %}({{ log["TemporalDetails"]["relativeCreated"] }} since logger startup){% endif %}
-      </div>
-      {% endif %}
-      {% if log.get("ProcessThreadContext") %}
-      <div><strong>Process:</strong>
-        {{ log["ProcessThreadContext"].get("processName", "") }} ({{ log["ProcessThreadContext"].get("process", "") }}),
-        {{ log["ProcessThreadContext"].get("threadName", "") }} ({{ log["ProcessThreadContext"].get("thread", "") }})
-      </div>
-      {% endif %}
-    </div>
-  </div>
+<p><a class="usa-link" href="/">Back to logs</a></p>
+{% set exception = log.ExceptionDetails %}
+{% set context = log.SourceContext %}
+<h1 class="bt-message">{{ log.MessageDetails.msg or "(no message)" }}</h1>
+<p>
+  {% with level = log.MessageDetails.levelname, number = log.MessageDetails.levelno %}{% include "level_tag.jinja" %}{% endwith %}
+  {{ log.TemporalDetails.created }}
+  {% if log.TemporalDetails.relativeCreated %}<span class="text-base-dark">({{ log.TemporalDetails.relativeCreated }} after the app started)</span>{% endif %}
+</p>
 
-  <div class="row">
-    {% if log.get("ExceptionDetails") %}
-    <div class="col-md-5 mb-3">
-      <div class="card h-100">
-        <div class="card-body">
-          <h5 class="card-title">Exception</h5>
-          {% if log["ExceptionDetails"].get("exception_name") %}
-            <p><strong>{{ log["ExceptionDetails"]["exception_name"] }}</strong></p>
-          {% endif %}
-          {% if log["ExceptionDetails"].get("exc_info") %}
-            <pre>{{ log["ExceptionDetails"]["exc_info"] }}</pre>
-          {% endif %}
-          {% if log["ExceptionDetails"].get("exception_docstring") %}
-            <p class="text-muted"><em>{{ log["ExceptionDetails"]["exception_docstring"] }}</em></p>
-          {% endif %}
-          {% if log["ExceptionDetails"].get("exception_hierarchy") %}
-            <h6>Hierarchy</h6>
-            <ul>
-              {% for item in log["ExceptionDetails"]["exception_hierarchy"] %}
-                <li><strong>{{ item.type }}</strong>
-                  {% if item.description %}&mdash; <em>{{ item.description }}</em>{% endif %}
-                </li>
-              {% endfor %}
-            </ul>
-          {% endif %}
-        </div>
-      </div>
-    </div>
-    {% endif %}
-
-    <div class="col-md mb-3">
-      <div class="card h-100">
-        <div class="card-body">
-          <h5 class="card-title">Additional Data</h5>
-          <dl>
-            {% for group_name, fields in log.items() %}
-              {% if group_name not in ("MessageDetails", "SourceContext", "TemporalDetails", "ProcessThreadContext", "ExceptionDetails") %}
-                <dt>{{ group_name }}</dt>
-                <dd>
-                  <dl>
-                    {% for key, value in fields.items() %}
-                      {% if key == "traceback" %}
-                        <dt>{{ key|pretty }}:</dt>
-                        <dd><pre><code>{{ value }}</code></pre></dd>
-                      {% else %}
-                        <dt>{{ key|pretty }}:</dt>
-                        <dd>{{ value }}</dd>
-                      {% endif %}
-                    {% endfor %}
-                  </dl>
-                </dd>
-              {% endif %}
-            {% endfor %}
-          </dl>
-        </div>
-      </div>
-    </div>
-  </div>
+{% if source_changed %}
+<div class="usa-alert usa-alert--warning usa-alert--slim">
+  <div class="usa-alert__body"><p class="usa-alert__text">Code shown here was edited after this was logged, so line numbers may be off.</p></div>
 </div>
+{% endif %}
+
+{% if exception.exception_name %}
+<h2>{{ exception.exception_name }}</h2>
+{% if exception.exception_str %}<p class="bt-message">{{ exception.exception_str }}</p>{% endif %}
+{% if exception.comments %}<p>{{ exception.comments }}</p>{% endif %}
+{% endif %}
+
+{% if frames %}
+<h2>Stack, innermost call first</h2>
+{% if not has_source_folder %}
+<p>To see your code here, set <code>source_folder</code> or start with <code>--source</code>. <a class="usa-link" href="/help">How to set it up</a></p>
+{% endif %}
+<div class="usa-accordion usa-accordion--bordered" data-allow-multiple>
+  {% for frame in frames %}
+  <h3 class="usa-accordion__heading">
+    <button type="button" class="usa-accordion__button" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="frame-{{ loop.index }}">
+      {{ frame.function or "(unknown function)" }} <span class="text-normal">in {{ frame.file }}{% if frame.line %}, line {{ frame.line }}{% endif %}</span>
+    </button>
+  </h3>
+  <div id="frame-{{ loop.index }}" class="usa-accordion__content usa-prose"{% if not loop.first %} hidden{% endif %}>
+    {% if frame.source %}{{ code(frame.source) }}{% else %}<p class="text-base-dark bt-message">{{ frame.path }}</p>{% endif %}
+    <h4>Local variables</h4>
+    {% if frame.variables %}{{ variables(frame.variables) }}{% else %}<p>None recorded.</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if traceback %}
+<h2>Traceback</h2>
+<pre class="bt-text" tabindex="0" role="region" aria-label="Traceback">{{ traceback }}</pre>
+{% endif %}
+
+{% if exception.exception_hierarchy %}
+<h2>Exception type</h2>
+<dl class="bt-hierarchy">
+  {% for item in exception.exception_hierarchy %}
+  <dt><code>{{ item.type }}</code></dt><dd>{{ item.description or "" }}</dd>
+  {% endfor %}
+</dl>
+{% endif %}
+
+{% if user_data %}
+<h2>Additional data</h2>
+{{ variables(user_data) }}
+{% endif %}
+
+<h2>Logged at</h2>
+{% if logged_at %}{{ code(logged_at) }}{% endif %}
+<table class="usa-table usa-table--borderless usa-table--compact bt-variables">
+  <tbody>
+    <tr><th scope="row">Logger</th><td>{{ context.name }}</td></tr>
+    <tr><th scope="row">Function</th><td>{{ context.module }}.{{ context.funcName }}</td></tr>
+    <tr><th scope="row">File</th><td class="bt-message">{{ context.pathname }}{% if context.lineno %}, line {{ context.lineno }}{% endif %}</td></tr>
+    <tr><th scope="row">Process</th><td>{{ log.ProcessThreadContext.processName }} ({{ log.ProcessThreadContext.process }})</td></tr>
+    <tr><th scope="row">Thread</th><td>{{ log.ProcessThreadContext.threadName }} ({{ log.ProcessThreadContext.thread }})</td></tr>
+    {% for key, value in log.OtherDetails.items() %}
+    <tr><th scope="row">{{ key|pretty }}</th><td class="bt-message">{{ value }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if log.StackDetails.stack_info %}
+<h3>Stack info</h3>
+<pre class="bt-text" tabindex="0" role="region" aria-label="Stack info">{{ log.StackDetails.stack_info }}</pre>
+{% endif %}
 {% endblock %}

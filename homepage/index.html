@@ -5,23 +5,23 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-ku3h9/6YlhbREZ8Wph6m6NXHk8fCZso+Q9XBnXLU3h8=' 'sha256-hrtde3Eou6mBNN4LIc0lm35FmzAREEjf0pJTKM/yPzc='; style-src 'self'; img-src 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Bug Trail | Local Python error logging and HTML reports</title>
+    <title>Bug Trail | Local Python error logging and viewer</title>
     <meta
       name="description"
-      content="Capture Python exceptions and log messages in SQLite, then generate a static HTML dashboard for local debugging. Explore a sample traceback and setup."
+      content="Capture Python exceptions and log messages in SQLite, then read them in a local web page with your code and its local variables. Explore a sample traceback and setup."
     />
     <link rel="canonical" href="https://matthewdeanmartin.github.io/bug_trail/" />
     <link rel="icon" href="mark.svg" />
     <link rel="sitemap" type="application/xml" href="sitemap.xml" />
-    <meta property="og:title" content="Bug Trail | Local Python error logging and HTML reports" />
+    <meta property="og:title" content="Bug Trail | Local Python error logging and viewer" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://matthewdeanmartin.github.io/bug_trail/" />
     <meta
       property="og:description"
-      content="Capture Python exceptions and log messages in SQLite, then generate a static HTML dashboard for local debugging. Explore a sample traceback and setup."
+      content="Capture Python exceptions and log messages in SQLite, then read them in a local web page with your code and its local variables. Explore a sample traceback and setup."
     />
     <meta property="og:image" content="https://matthewdeanmartin.github.io/bug_trail/preview.png" />
-    <meta property="og:image:alt" content="Bug Trail | Local Python error logging and HTML reports" />
+    <meta property="og:image:alt" content="Bug Trail | Local Python error logging and viewer" />
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json">
       {
@@ -29,7 +29,7 @@
         "@type": "SoftwareSourceCode",
         "name": "bug_trail",
         "url": "https://matthewdeanmartin.github.io/bug_trail/",
-        "description": "Capture Python exceptions and log messages in SQLite, then generate a static HTML dashboard for local debugging. Explore a sample traceback and setup.",
+        "description": "Capture Python exceptions and log messages in SQLite, then read them in a local web page with your code and its local variables. Explore a sample traceback and setup.",
         "programmingLanguage": "Python",
         "codeRepository": "https://github.com/matthewdeanmartin/bug_trail",
         "sameAs": "https://pypi.org/project/bug-trail/",
@@ -135,12 +135,12 @@
         <small>Bug Trail / workstation logging</small>
         <h1>Read the traceback <em>after the worker exits.</em></h1>
         <p>
-          Capture Python logs in SQLite while your code runs. Generate a static HTML report when you’re
-          ready to investigate.
+          Capture Python logs in SQLite while your code runs. See each error in a local web page, with your
+          code and its local variables.
         </p>
       </section>
       <article>
-        <small>Illustrative HTML report · 1 event</small>
+        <small>Illustrative log entry</small>
         <details open>
           <summary>ERROR &nbsp; KeyError: 'email' &nbsp; · &nbsp; worker.py, line 18</summary>
           <pre><code>Traceback (most recent call last):
@@ -165,14 +165,14 @@ KeyError: 'email'</code></pre>
         <div>
           <h2>On your workstation</h2>
           <p>
-            Install the viewer separately, then point it at the database and choose an output directory.
+            Install the viewer separately, then point it at the database and your code.
           </p>
           <pre><code>pipx install bug-trail
-bug_trail --output logs --db bug_trail.db</code></pre>
+bug_trail start --db bug_trail.db --source src</code></pre>
         </div>
       </section>
       <p>
-        Reports may include local variables. Review the contents before sharing a report or its database.
+        Logs include local variables. Review the contents before sharing a database.
       </p>
     </main>
     <footer>
