@@ -220,7 +220,7 @@ requires-dist = [
 
 [[package]]
 name = "bug-trail-core"
-version = "3.2.0"
+version = "3.3.0"
 source = { editable = "packages/bug-trail-core" }
 dependencies = [
     { name = "platformdirs" },
