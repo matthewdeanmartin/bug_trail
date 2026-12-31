@@ -189,7 +189,7 @@ wheels = [
 
 [[package]]
 name = "bug-trail"
-version = "3.2.0"
+version = "4.0.0"
 source = { editable = "packages/bug-trail" }
 dependencies = [
     { name = "bug-trail-core" },

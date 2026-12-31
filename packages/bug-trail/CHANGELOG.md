@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.0] - 2026-12-31
 ### Added
 - The stack of each exception, with the local variables of every call.
 - Your code around each call, when you set `source_folder` or `--source`. Only Python files in that folder are shown.
@@ -67,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Split into separate libraries
 - Quality of life logging improvements
 
-[Unreleased]: https://github.com/matthewdeanmartin/bug_trail/compare/v3.0.0...HEAD
+[4.0.0]: https://github.com/matthewdeanmartin/bug_trail/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/matthewdeanmartin/bug_trail/compare/v2.3.0...v3.0.0
 [2.3.0]: https://github.com/matthewdeanmartin/bug_trail/compare/v2.0.1...v2.3.0
 [2.0.1]: https://github.com/matthewdeanmartin/bug_trail/compare/v2.0.0...v2.0.1
