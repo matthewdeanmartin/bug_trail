@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "tag": "bug-trail-v4.0.0",
+  "version": "4.0.0",
+  "base_sha": "89bbcba03a7097355436ccb868a0b892aeac01e8",
+  "component": "bug-trail",
+  "repository": "matthewdeanmartin/bug_trail",
+  "release_id": null,
+  "tag_sha": "",
+  "changelog": "packages/bug-trail/CHANGELOG.md",
+  "version_files": [
+    "packages/bug-trail/pyproject.toml",
+    "packages/bug-trail/src/bug_trail/__about__.py",
+    "uv.lock"
+  ]
+}
