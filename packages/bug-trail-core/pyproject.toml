@@ -1,6 +1,6 @@
 [project]
 name = "bug-trail-core"
-version = "3.2.0"
+version = "3.3.0"
 description = "Core library for bug-trail error logging."
 authors = [
     { name = "Matthew Martin", email = "matthewdeanmartin@gmail.com" },

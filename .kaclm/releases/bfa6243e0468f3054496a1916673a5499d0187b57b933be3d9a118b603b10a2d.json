@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "tag": "bug-trail-core-v3.3.0",
+  "version": "3.3.0",
+  "base_sha": "03977d2022019adf798a7e0917a7540beed4b77e",
+  "component": "bug-trail-core",
+  "repository": "matthewdeanmartin/bug_trail",
+  "release_id": null,
+  "tag_sha": "",
+  "changelog": "packages/bug-trail-core/CHANGELOG.md",
+  "version_files": [
+    "packages/bug-trail-core/pyproject.toml",
+    "packages/bug-trail-core/src/bug_trail_core/__about__.py",
+    "uv.lock"
+  ]
+}
